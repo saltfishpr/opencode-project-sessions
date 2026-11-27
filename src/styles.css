@@ -10,8 +10,7 @@
   > [data-dialog-layer]
   > [data-component="dialog-v2"][data-fit][data-size="normal"]
   > [data-slot="dialog-container"]:has(
-    > [data-slot="dialog-content"] > [data-slot="dialog-footer"]
-      > [data-component="button-v2"][data-variant="danger"]
+    > [data-slot="dialog-content"] > [data-slot="dialog-footer"] > [data-component="button-v2"][data-variant="danger"]
   ) {
   width: min(calc(100vw - 32px), 320px);
 }

@@ -29,21 +29,14 @@ export function Project(props: {
 
   return (
     <section class="ps-group" aria-label={props.group.name}>
-      <div
-        class="ps-project-row"
-        data-changing={props.creating || props.removing || undefined}
-      >
+      <div class="ps-project-row" data-changing={props.creating || props.removing || undefined}>
         <button
           type="button"
           class="ps-row ps-project"
           data-nav={`project:${key}`}
           data-kind="project"
           data-group={key}
-          tabIndex={
-            props.focused === `project:${key}` || (!props.focused && props.first)
-              ? 0
-              : -1
-          }
+          tabIndex={props.focused === `project:${key}` || (!props.focused && props.first) ? 0 : -1}
           aria-expanded={total() ? props.expanded : undefined}
           onClick={() => {
             if (total()) props.onToggle();
@@ -107,10 +100,7 @@ export function Project(props: {
         <div class="ps-sessions">
           <For each={props.visible.map((entry) => entry.key)}>
             {(entryKey) =>
-              props.renderSession(
-                () => props.group.entries.find((entry) => entry.key === entryKey)!,
-                entryKey,
-              )
+              props.renderSession(() => props.group.entries.find((entry) => entry.key === entryKey)!, entryKey)
             }
           </For>
           <Show when={remaining() > 0}>

@@ -11,7 +11,7 @@
 
 ## OpenCode 集成
 
-当前依赖 OpenCode 2.2.5 的 experimental GUI plugin API。升级依赖或调整集成时，先核实目标版本的 API；官方文档入口为 <https://opencode.ai/v2/docs/build/plugins/gui>。
+当前依赖 OpenCode 2.4.x 的 experimental GUI plugin API。升级依赖或调整集成时，先核实目标版本的 API；官方文档入口为 <https://opencode.ai/docs/build/plugins/gui>。
 
 - 插件 id 为 `opencode-project-sessions`，命令、快捷键和 store 都以它为前缀；GUI 入口不声明 id。
 - 插件只有 GUI 入口，不添加 server 入口或额外认证流程。查询使用 `ctx.servers.get(id).client`，复用 Desktop 已认证的连接。
@@ -51,11 +51,11 @@
 
 <https://github.com/anomalyco/opencode/tree/ffe6fed58334d921f64a86a8d86128bff5a4b566>
 
-| 场景 | 源码路径 |
-| --- | --- |
-| 弹窗布局与标题 | `packages/ui/src/overlays/dialog/dialog.css` |
-| 列表文字排版 | `packages/app/src/shell/commands/dialog.css` |
-| 时间与状态文字 | `packages/app/src/shell/titlebar/inbox.tsx` |
-| `ctx.ui` 组件映射 | `packages/app/src/runtime/plugin/ui.tsx` |
-| header 插槽位置 | `packages/app/src/session/timeline/message-timeline.tsx` |
-| “摘要”入口排序 | `packages/gui-plugins/src/details/renderer.tsx` |
+| 场景              | 源码路径                                                 |
+| ----------------- | -------------------------------------------------------- |
+| 弹窗布局与标题    | `packages/ui/src/overlays/dialog/dialog.css`             |
+| 列表文字排版      | `packages/app/src/shell/commands/dialog.css`             |
+| 时间与状态文字    | `packages/app/src/shell/titlebar/inbox.tsx`              |
+| `ctx.ui` 组件映射 | `packages/app/src/runtime/plugin/ui.tsx`                 |
+| header 插槽位置   | `packages/app/src/session/timeline/message-timeline.tsx` |
+| “摘要”入口排序    | `packages/gui-plugins/src/details/renderer.tsx`          |

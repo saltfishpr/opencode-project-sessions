@@ -12,10 +12,7 @@ export const definition = Plugin.define({
       }),
       { expanded: {}, limits: {}, scroll: {}, scope: "all" },
     ),
-    removedProjects: Store.global(
-      Schema.Record(Schema.String, Schema.Boolean),
-      {},
-    ),
+    removedProjects: Store.global(Schema.Record(Schema.String, Schema.Boolean), {}),
   },
   i18n: {
     en: {
@@ -38,20 +35,17 @@ export const definition = Plugin.define({
       archiveFailed: "Could not archive this session. Please retry.",
       delete: "Delete session",
       deleteTitle: "Delete session?",
-      deleteDescription:
-        'Permanently delete "{{title}}"? This cannot be undone.',
+      deleteDescription: 'Permanently delete "{{title}}"? This cannot be undone.',
       deleteFailed: "Could not delete this session. Please retry.",
       untitled: "New session",
       more: "Show more sessions ({{count}} remaining)",
       loading: "Loading sessions…",
       empty: "No unarchived sessions to show",
-      emptyDescription:
-        "Archived sessions and subagent sessions are not included.",
+      emptyDescription: "Archived sessions and subagent sessions are not included.",
       noResults: "No matching sessions",
       clear: "Clear search",
       retry: "Retry",
-      unavailable:
-        "Some servers are unavailable. Their sessions may not be up to date.",
+      unavailable: "Some servers are unavailable. Their sessions may not be up to date.",
       failed: "Could not load sessions. Please retry.",
       openFailed: "Could not open this session. Please retry.",
       archived: "This session has been archived and is no longer listed.",

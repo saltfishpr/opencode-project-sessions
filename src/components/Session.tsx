@@ -64,9 +64,7 @@ export function Session(props: {
                 )}
               </Show>
             </span>
-            <time dateTime={new Date(props.activityTime).toISOString()}>
-              {props.formatAge(props.activityTime)}
-            </time>
+            <time dateTime={new Date(props.activityTime).toISOString()}>{props.formatAge(props.activityTime)}</time>
           </span>
         </button>
         <div class="ps-session-actions">

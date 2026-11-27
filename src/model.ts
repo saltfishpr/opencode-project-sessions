@@ -20,11 +20,7 @@ export type ProjectGroup = {
 };
 
 export function sessionActivityTime(session: SessionInfo) {
-  return Math.max(
-    session.time.busy ?? 0,
-    session.time.idle ?? 0,
-    session.time.created,
-  );
+  return Math.max(session.time.busy ?? 0, session.time.idle ?? 0, session.time.created);
 }
 
 export function pathKey(path: string) {
@@ -32,18 +28,11 @@ export function pathKey(path: string) {
   return /^[a-z]:\//i.test(normalized) ? normalized.toLowerCase() : normalized;
 }
 
-export function projectDirectory(
-  session: SessionInfo,
-  projects: ProjectListOutput,
-) {
+export function projectDirectory(session: SessionInfo, projects: ProjectListOutput) {
   const project = projects.find((item) => item.id === session.projectID);
   const directory = pathKey(session.location.directory);
   // The global project does not make unrelated non-Git directories one project.
-  if (
-    project &&
-    project.id !== "global" &&
-    pathKey(project.canonical) !== "/"
-  ) {
+  if (project && project.id !== "global" && pathKey(project.canonical) !== "/") {
     const belongs = [project.canonical, ...project.sandboxes].some((root) => {
       const key = pathKey(root);
       return directory === key || directory.startsWith(`${key}/`);
@@ -62,17 +51,12 @@ export function groupSessions(snapshots: Record<string, Snapshot>) {
       const key = `${server}\0${pathKey(directory)}`;
       let group = groups.get(key);
       if (!group) {
-        const project = snapshot.projects.find(
-          (item) => item.id === session.projectID,
-        );
+        const project = snapshot.projects.find((item) => item.id === session.projectID);
         group = {
           key,
           server,
           directory,
-          name:
-            (project?.id !== "global" && project?.name) ||
-            pathKey(directory).split("/").at(-1) ||
-            directory,
+          name: (project?.id !== "global" && project?.name) || pathKey(directory).split("/").at(-1) || directory,
           entries: [],
         };
         groups.set(key, group);

@@ -22,33 +22,20 @@ export default Plugin.define({
       close = dialog.close;
     };
     ctx.add(Style, css);
-    ctx.add(
-      Command,
-      (): Command => ({
-        id: "open",
-        title: ctx.t("command"),
-        keywords: "projects sessions navigator 项目 会话 导航",
-        section: "navigation",
-        bind: "mod+shift+s",
-        run: open,
-      }),
-    );
+    ctx.add(Command, (): Command => ({
+      id: "open",
+      title: ctx.t("command"),
+      keywords: "projects sessions navigator 项目 会话 导航",
+      section: "navigation",
+      bind: "mod+shift+s",
+      run: open,
+    }));
     ctx.add(Slot, {
       at: "session.header",
       order: 30,
       render: () => (
-        <ui.Tooltip
-          value={ctx.t("command")}
-          keys={ctx.keybinds.keybind(`${ctx.id}.open`)}
-          placement="bottom"
-        >
-          <ui.IconButton
-            icon="folder"
-            label={ctx.t("command")}
-            variant="ghost-muted"
-            size="large"
-            onClick={open}
-          />
+        <ui.Tooltip value={ctx.t("command")} keys={ctx.keybinds.keybind(`${ctx.id}.open`)} placement="bottom">
+          <ui.IconButton icon="folder" label={ctx.t("command")} variant="ghost-muted" size="large" onClick={open} />
         </ui.Tooltip>
       ),
     });

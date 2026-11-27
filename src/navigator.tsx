@@ -1,38 +1,18 @@
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  For,
-  onCleanup,
-  Show,
-} from "solid-js";
+import { createEffect, createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import type { NavigatorContext } from "./definition";
 import { Project } from "./components/Project";
 import { Session, type SessionAction } from "./components/Session";
 import { createNavigatorData } from "./data";
-import {
-  groupSessions,
-  pathKey,
-  sessionActivityTime,
-  type Entry,
-  type ProjectGroup,
-  type Snapshot,
-} from "./model";
+import { groupSessions, pathKey, sessionActivityTime, type Entry, type ProjectGroup, type Snapshot } from "./model";
 
-export function Navigator(props: {
-  ctx: NavigatorContext;
-  cache: Map<string, Snapshot>;
-  close(): void;
-}) {
+export function Navigator(props: { ctx: NavigatorContext; cache: Map<string, Snapshot>; close(): void }) {
   const ctx = props.ctx;
   const ui = ctx.ui;
   const prefs = ctx.stores.navigation;
   const data = createNavigatorData(ctx, props.cache);
   const [query, setQuery] = createSignal("");
   const [searchExpanded, setSearchExpanded] = createSignal<Record<string, boolean>>({});
-  const [scope, setScope] = createSignal<"all" | "current" | "removed">(
-    prefs.value.scope,
-  );
+  const [scope, setScope] = createSignal<"all" | "current" | "removed">(prefs.value.scope);
   const [focused, setFocused] = createSignal("");
   const [orderFrozen, setOrderFrozen] = createSignal(false);
   const [opening, setOpening] = createSignal<string>();
@@ -65,9 +45,7 @@ export function Navigator(props: {
 
   const allGroups = createMemo(() => groupSessions(data.snapshots()));
   const removedKeys = createMemo(() =>
-    Object.keys(ctx.stores.removedProjects.value).filter(
-      (key) => ctx.stores.removedProjects.value[key],
-    ),
+    Object.keys(ctx.stores.removedProjects.value).filter((key) => ctx.stores.removedProjects.value[key]),
   );
   const currentKey = () => {
     const session = ctx.sessions.current();
@@ -77,25 +55,14 @@ export function Navigator(props: {
   };
   const currentProject = createMemo(() => {
     const key = currentKey();
-    const group = allGroups().find((item) =>
-      item.entries.some((entry) => entry.key === key),
-    );
+    const group = allGroups().find((item) => item.entries.some((entry) => entry.key === key));
     if (group) return group.key;
     const current = ctx.sessions.current();
-    if (current)
-      return `${current.server.id}\0${pathKey(current.listedProject?.worktree ?? current.directory)}`;
+    if (current) return `${current.server.id}\0${pathKey(current.listedProject?.worktree ?? current.directory)}`;
   });
-  const effectiveScope = () =>
-    scope() === "current" && !currentProject() ? "all" : scope();
-  const scrollKey = () =>
-    effectiveScope() === "current" ? currentProject()! : "all";
-  const terms = createMemo(() =>
-    query()
-      .trim()
-      .toLocaleLowerCase(ctx.locale.locale())
-      .split(/\s+/)
-      .filter(Boolean),
-  );
+  const effectiveScope = () => (scope() === "current" && !currentProject() ? "all" : scope());
+  const scrollKey = () => (effectiveScope() === "current" ? currentProject()! : "all");
+  const terms = createMemo(() => query().trim().toLocaleLowerCase(ctx.locale.locale()).split(/\s+/).filter(Boolean));
   const searching = () => terms().length > 0;
 
   const projectOrder = new Map<string, number>();
@@ -108,9 +75,7 @@ export function Navigator(props: {
       const separator = key.indexOf("\0");
       const server = key.slice(0, separator);
       const directory = key.slice(separator + 1);
-      const project = data.snapshots()[server]?.projects.find(
-        (item) => pathKey(item.canonical) === directory,
-      );
+      const project = data.snapshots()[server]?.projects.find((item) => pathKey(item.canonical) === directory);
       available.set(key, {
         key,
         server,
@@ -122,9 +87,7 @@ export function Navigator(props: {
     const groups = [...available.values()]
       .map((group) => ({
         ...group,
-        entries: [...group.entries].sort(
-          (a, b) => sessionActivityTime(b.session) - sessionActivityTime(a.session),
-        ),
+        entries: [...group.entries].sort((a, b) => sessionActivityTime(b.session) - sessionActivityTime(a.session)),
       }))
       .sort(
         (a, b) =>
@@ -136,11 +99,9 @@ export function Navigator(props: {
       sessionOrder.clear();
     }
     for (const group of groups) {
-      if (!projectOrder.has(group.key))
-        projectOrder.set(group.key, projectOrder.size);
+      if (!projectOrder.has(group.key)) projectOrder.set(group.key, projectOrder.size);
       for (const entry of group.entries) {
-        if (!sessionOrder.has(entry.key))
-          sessionOrder.set(entry.key, sessionOrder.size);
+        if (!sessionOrder.has(entry.key)) sessionOrder.set(entry.key, sessionOrder.size);
       }
       group.entries.sort(
         (a, b) =>
@@ -150,8 +111,7 @@ export function Navigator(props: {
     }
     return groups.sort(
       (a, b) =>
-        Number(b.key === currentProject()) -
-          Number(a.key === currentProject()) ||
+        Number(b.key === currentProject()) - Number(a.key === currentProject()) ||
         projectOrder.get(a.key)! - projectOrder.get(b.key)!,
     );
   });
@@ -168,19 +128,11 @@ export function Navigator(props: {
   });
   const groups = createMemo(() =>
     ordered().flatMap((group) => {
-      if (
-        !!ctx.stores.removedProjects.value[group.key] !==
-        (effectiveScope() === "removed")
-      )
-        return [];
-      if (effectiveScope() === "current" && group.key !== currentProject())
-        return [];
+      if (!!ctx.stores.removedProjects.value[group.key] !== (effectiveScope() === "removed")) return [];
+      if (effectiveScope() === "current" && group.key !== currentProject()) return [];
       if (!searching()) return [group];
-      const projectText = `${group.name} ${group.directory}`.toLocaleLowerCase(
-        ctx.locale.locale(),
-      );
-      if (!group.entries.length)
-        return terms().every((term) => projectText.includes(term)) ? [group] : [];
+      const projectText = `${group.name} ${group.directory}`.toLocaleLowerCase(ctx.locale.locale());
+      if (!group.entries.length) return terms().every((term) => projectText.includes(term)) ? [group] : [];
       const entries = group.entries.filter((entry) => {
         const text =
           `${projectText} ${entry.session.title ?? ""} ${entry.session.location.directory}`.toLocaleLowerCase(
@@ -191,13 +143,9 @@ export function Navigator(props: {
       return entries.length ? [{ ...group, entries }] : [];
     }),
   );
-  const byKey = createMemo(
-    () => new Map(groups().map((group) => [group.key, group])),
-  );
+  const byKey = createMemo(() => new Map(groups().map((group) => [group.key, group])));
   const expanded = (key: string) =>
-    searching()
-      ? (searchExpanded()[key] ?? true)
-      : (prefs.value.expanded[key] ?? key === currentProject());
+    searching() ? (searchExpanded()[key] ?? true) : (prefs.value.expanded[key] ?? key === currentProject());
   const visible = (group: ProjectGroup) => {
     if (searching()) return group.entries;
     return group.entries.slice(0, prefs.value.limits[group.key] ?? 8);
@@ -225,11 +173,7 @@ export function Navigator(props: {
     });
     queueMicrotask(() => {
       if (controller.signal.aborted) return;
-      const buttons = [
-        ...list.querySelectorAll<HTMLButtonElement>(
-          "[data-nav]:not(:disabled)",
-        ),
-      ];
+      const buttons = [...list.querySelectorAll<HTMLButtonElement>("[data-nav]:not(:disabled)")];
       if (!buttons.some((button) => button.dataset.nav === focused())) {
         setFocused(buttons[0]?.dataset.nav ?? "");
       }
@@ -247,9 +191,9 @@ export function Navigator(props: {
       if (controller.signal.aborted || restored) return;
       restored = true;
       if (browsing || searching()) return;
-      const target = [
-        ...list.querySelectorAll<HTMLButtonElement>("[data-session-key]"),
-      ].find((item) => item.dataset.sessionKey === currentKey());
+      const target = [...list.querySelectorAll<HTMLButtonElement>("[data-session-key]")].find(
+        (item) => item.dataset.sessionKey === currentKey(),
+      );
       if (target) {
         setFocused(target.dataset.nav!);
         target.scrollIntoView({ block: "nearest" });
@@ -266,9 +210,7 @@ export function Navigator(props: {
     setSearchExpanded({});
     queueMicrotask(() => {
       if (!controller.signal.aborted)
-        list.scrollTop = searching() || effectiveScope() === "removed"
-          ? 0
-          : (prefs.value.scroll[scrollKey()] ?? 0);
+        list.scrollTop = searching() || effectiveScope() === "removed" ? 0 : (prefs.value.scroll[scrollKey()] ?? 0);
     });
   };
   const changeScope = (value: "all" | "current" | "removed") => {
@@ -290,13 +232,7 @@ export function Navigator(props: {
   createEffect(() => {
     const target = navigating();
     const current = ctx.sessions.current();
-    if (
-      !target ||
-      !current ||
-      current.server.id !== target.server ||
-      current.id !== target.session.id
-    )
-      return;
+    if (!target || !current || current.server.id !== target.server || current.id !== target.session.id) return;
     clearTimeout(routeTimer);
     props.close();
   });
@@ -309,21 +245,11 @@ export function Navigator(props: {
     let failure = creating ? "createFailed" : "openFailed";
     try {
       const server = ctx.servers.get(entry.server);
-      if (!server?.connected || !server.compatible)
-        throw new Error("Server unavailable");
-      const signal = AbortSignal.any([
-        controller.signal,
-        AbortSignal.timeout(15_000),
-      ]);
+      if (!server?.connected || !server.compatible) throw new Error("Server unavailable");
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]);
       const session = creating
-        ? await server.client.session.create(
-            { location: { directory: entry.directory } },
-            { signal },
-          )
-        : await server.client.session.get(
-            { sessionID: entry.session.id },
-            { signal },
-          );
+        ? await server.client.session.create({ location: { directory: entry.directory } }, { signal })
+        : await server.client.session.get({ sessionID: entry.session.id }, { signal });
       if (controller.signal.aborted) return;
       failure = "openFailed";
       data.update(entry.server, session);
@@ -380,25 +306,14 @@ export function Navigator(props: {
         return;
       if (controller.signal.aborted) return;
       const server = ctx.servers.get(entry.server);
-      if (!server?.connected || !server.compatible)
-        throw new Error("Server unavailable");
-      const signal = AbortSignal.any([
-        controller.signal,
-        AbortSignal.timeout(15_000),
-      ]);
+      if (!server?.connected || !server.compatible) throw new Error("Server unavailable");
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]);
       if (action === "archive") {
-        await server.client.session.update(
-          { sessionID: entry.session.id, archived: true },
-          { signal },
-        );
+        await server.client.session.update({ sessionID: entry.session.id, archived: true }, { signal });
       } else {
-        await server.client.session.remove(
-          { sessionID: entry.session.id },
-          { signal },
-        );
+        await server.client.session.remove({ sessionID: entry.session.id }, { signal });
       }
-      if (!controller.signal.aborted)
-        data.remove(entry.server, entry.session.id);
+      if (!controller.signal.aborted) data.remove(entry.server, entry.session.id);
     } catch {
       if (!controller.signal.aborted)
         setError({
@@ -429,8 +344,7 @@ export function Navigator(props: {
         draft[group.key] = true;
       });
     } catch {
-      if (!controller.signal.aborted)
-        setError({ key: group.key, message: ctx.t("removeProjectFailed") });
+      if (!controller.signal.aborted) setError({ key: group.key, message: ctx.t("removeProjectFailed") });
     } finally {
       if (!controller.signal.aborted) setChanging(undefined);
     }
@@ -446,9 +360,7 @@ export function Navigator(props: {
       });
       queueMicrotask(() => {
         if (controller.signal.aborted) return;
-        const buttons = [
-          ...list.querySelectorAll<HTMLButtonElement>("[data-kind='project']"),
-        ];
+        const buttons = [...list.querySelectorAll<HTMLButtonElement>("[data-kind='project']")];
         const next = buttons[Math.min(index, buttons.length - 1)];
         if (next) next.focus({ preventScroll: true });
         else list.parentElement?.querySelector<HTMLInputElement>("input")?.focus();
@@ -460,18 +372,9 @@ export function Navigator(props: {
 
   const onKeyDown = (event: KeyboardEvent) => {
     beginBrowsing();
-    if (
-      event.isComposing ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey
-    )
-      return;
+    if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const target = event.target as HTMLElement;
-    const buttons = [
-      ...list.querySelectorAll<HTMLButtonElement>("[data-nav]:not(:disabled)"),
-    ];
+    const buttons = [...list.querySelectorAll<HTMLButtonElement>("[data-nav]:not(:disabled)")];
     if (target.tagName === "INPUT") {
       if (event.key === "ArrowDown" && buttons.length) {
         event.preventDefault();
@@ -483,22 +386,15 @@ export function Navigator(props: {
     if (!button) return;
     const index = buttons.indexOf(button);
     let next: HTMLButtonElement | undefined;
-    if (event.key === "ArrowDown")
-      next = buttons[Math.min(index + 1, buttons.length - 1)];
+    if (event.key === "ArrowDown") next = buttons[Math.min(index + 1, buttons.length - 1)];
     else if (event.key === "ArrowUp") next = buttons[Math.max(index - 1, 0)];
     else if (event.key === "Home") next = buttons[0];
     else if (event.key === "End") next = buttons.at(-1);
-    else if (event.key === "ArrowRight" && button.dataset.kind === "project")
-      toggle(button.dataset.group!, true);
+    else if (event.key === "ArrowRight" && button.dataset.kind === "project") toggle(button.dataset.group!, true);
     else if (event.key === "ArrowLeft") {
-      if (button.dataset.kind === "project")
-        toggle(button.dataset.group!, false);
+      if (button.dataset.kind === "project") toggle(button.dataset.group!, false);
       else
-        next = buttons.find(
-          (item) =>
-            item.dataset.kind === "project" &&
-            item.dataset.group === button.dataset.group,
-        );
+        next = buttons.find((item) => item.dataset.kind === "project" && item.dataset.group === button.dataset.group);
     } else return;
     event.preventDefault();
     next?.focus({ preventScroll: true });
@@ -513,8 +409,7 @@ export function Navigator(props: {
       style: "short",
     });
     if (minutes < 60) return relative.format(-minutes, "minute");
-    if (minutes < 1440)
-      return relative.format(-Math.floor(minutes / 60), "hour");
+    if (minutes < 1440) return relative.format(-Math.floor(minutes / 60), "hour");
     return relative.format(-Math.floor(minutes / 1440), "day");
   };
   const status = (entry: Entry) => {
@@ -522,10 +417,8 @@ export function Navigator(props: {
     if (!server?.connected) return;
     const sessions = server.data.session;
     const ids = [entry.session.id, ...sessions.family(entry.session.id)];
-    if (ids.some((id) => (sessions.permission.list(id)?.length ?? 0) > 0))
-      return "approval";
-    if (ids.some((id) => (sessions.form.list(id)?.length ?? 0) > 0))
-      return "input";
+    if (ids.some((id) => (sessions.permission.list(id)?.length ?? 0) > 0)) return "approval";
+    if (ids.some((id) => (sessions.form.list(id)?.length ?? 0) > 0)) return "input";
     if (
       ids.some((id) => sessions.status(id) === "running") ||
       (entry.session.time.busy ?? 0) > (entry.session.time.idle ?? 0)
@@ -533,12 +426,9 @@ export function Navigator(props: {
       return "working";
   };
   const metadata = (entry: Entry, group: ProjectGroup) => {
-    const branch = ctx.servers
-      .get(entry.server)
-      ?.data.location.vcs.info(entry.session.location)?.branch.current;
+    const branch = ctx.servers.get(entry.server)?.data.location.vcs.info(entry.session.location)?.branch.current;
     if (branch) return branch;
-    return pathKey(entry.session.location.directory) ===
-      pathKey(group.directory)
+    return pathKey(entry.session.location.directory) === pathKey(group.directory)
       ? undefined
       : entry.session.location.directory;
   };
@@ -572,9 +462,7 @@ export function Navigator(props: {
         onPointerDown={beginBrowsing}
         onKeyDown={onKeyDown}
         onFocusIn={(event) => {
-          const button = (event.target as HTMLElement).closest<HTMLElement>(
-            "[data-nav]",
-          );
+          const button = (event.target as HTMLElement).closest<HTMLElement>("[data-nav]");
           if (button) setFocused(button.dataset.nav!);
         }}
       >
@@ -623,9 +511,7 @@ export function Navigator(props: {
           <Show when={data.failed()}>
             <div class="ps-warning" role="status">
               <ui.Icon name="circle-exclamation" />
-              <span>
-                {ctx.t(allGroups().length ? "unavailable" : "failed")}
-              </span>
+              <span>{ctx.t(allGroups().length ? "unavailable" : "failed")}</span>
               <ui.Button variant="ghost-muted" onClick={data.refresh}>
                 {ctx.t("retry")}
               </ui.Button>
@@ -635,9 +521,7 @@ export function Navigator(props: {
             when={
               error() &&
               !groups().some(
-                (group) =>
-                  expanded(group.key) &&
-                  visible(group).some((entry) => entry.key === error()!.key),
+                (group) => expanded(group.key) && visible(group).some((entry) => entry.key === error()!.key),
               )
             }
           >
@@ -657,17 +541,9 @@ export function Navigator(props: {
           onScroll={rememberScroll}
         >
           <Show
-            when={
-              allGroups().length ||
-              effectiveScope() === "removed" ||
-              !data.loading()
-            }
+            when={allGroups().length || effectiveScope() === "removed" || !data.loading()}
             fallback={
-              <div
-                class="ps-skeleton"
-                role="status"
-                aria-label={ctx.t("loading")}
-              >
+              <div class="ps-skeleton" role="status" aria-label={ctx.t("loading")}>
                 <For each={[0, 1, 2, 3]}>
                   {() => (
                     <div>
@@ -694,8 +570,7 @@ export function Navigator(props: {
                     serverName={(() => {
                       const id = group().server;
                       const server = ctx.servers.get(id);
-                      if (ctx.servers.list().length > 1 || !server)
-                        return server?.name ?? id;
+                      if (ctx.servers.list().length > 1 || !server) return server?.name ?? id;
                     })()}
                     creating={opening() === key}
                     removing={changing()?.key === key}
@@ -722,11 +597,7 @@ export function Navigator(props: {
                         opening={opening() === entryKey}
                         changing={(() => {
                           const change = changing();
-                          if (
-                            change?.key === entryKey &&
-                            change.action !== "remove"
-                          )
-                            return change.action;
+                          if (change?.key === entryKey && change.action !== "remove") return change.action;
                         })()}
                         actionsDisabled={remoteActionsDisabled(entry().server)}
                         status={status(entry())}
@@ -743,21 +614,13 @@ export function Navigator(props: {
             </For>
             <Show when={!groups().length && !data.loading()}>
               <div class="ps-empty" role="status">
-                <ui.Icon
-                  name={searching() ? "magnifying-glass" : "folder"}
-                  size="large"
-                />
+                <ui.Icon name={searching() ? "magnifying-glass" : "folder"} size="large" />
                 <span>{ctx.t(searching() ? "noResults" : "empty")}</span>
                 <Show when={!searching()}>
-                  <span class="ps-description">
-                    {ctx.t("emptyDescription")}
-                  </span>
+                  <span class="ps-description">{ctx.t("emptyDescription")}</span>
                 </Show>
                 <Show when={searching()}>
-                  <ui.Button
-                    variant="ghost-muted"
-                    onClick={() => changeQuery("")}
-                  >
+                  <ui.Button variant="ghost-muted" onClick={() => changeQuery("")}>
                     {ctx.t("clear")}
                   </ui.Button>
                 </Show>

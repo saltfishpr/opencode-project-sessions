@@ -1,19 +1,10 @@
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  onCleanup,
-  untrack,
-} from "solid-js";
+import { createEffect, createMemo, createSignal, onCleanup, untrack } from "solid-js";
 import { createStore } from "solid-js/store";
 import type { SessionInfo } from "@opencode/client";
 import type { NavigatorContext } from "./definition";
 import type { Snapshot } from "./model";
 
-export function createNavigatorData(
-  ctx: NavigatorContext,
-  cache: Map<string, Snapshot>,
-) {
+export function createNavigatorData(ctx: NavigatorContext, cache: Map<string, Snapshot>) {
   const [state, setState] = createStore<{
     snapshots: Record<string, Snapshot>;
     loading: Record<string, boolean>;
@@ -57,10 +48,7 @@ export function createNavigatorData(
       }
 
       for (const server of servers) {
-        const publish = (
-          sessions: SessionInfo[],
-          projects = state.snapshots[server.id]?.projects ?? [],
-        ) => {
+        const publish = (sessions: SessionInfo[], projects = state.snapshots[server.id]?.projects ?? []) => {
           const snapshot = { sessions, projects };
           cache.set(server.id, snapshot);
           setState("snapshots", server.id, snapshot);
@@ -87,11 +75,7 @@ export function createNavigatorData(
           server.data.listen(({ details: event }) => {
             if (event.type === "session.deleted") {
               changed.set(event.data.sessionID, null);
-              publish(
-                (state.snapshots[server.id]?.sessions ?? []).filter(
-                  (item) => item.id !== event.data.sessionID,
-                ),
-              );
+              publish((state.snapshots[server.id]?.sessions ?? []).filter((item) => item.id !== event.data.sessionID));
               return;
             }
             if (
@@ -144,22 +128,14 @@ export function createNavigatorData(
                   cursor,
                 },
                 {
-                  signal: AbortSignal.any([
-                    signal,
-                    AbortSignal.timeout(15_000),
-                  ]),
+                  signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
                 },
               );
               if (signal.aborted) return;
               page.data.forEach((session) => sessions.set(session.id, session));
               cursor = page.cursor.next ?? undefined;
               // Keep cached older pages visible until a complete refresh can replace them.
-              const visible = new Map(
-                (cursor ? previous : []).map((session) => [
-                  session.id,
-                  session,
-                ]),
-              );
+              const visible = new Map((cursor ? previous : []).map((session) => [session.id, session]));
               sessions.forEach((session, id) => visible.set(id, session));
               for (const [id, session] of changed) {
                 if (session) visible.set(id, session);
@@ -178,13 +154,7 @@ export function createNavigatorData(
   });
 
   const snapshots = createMemo(() =>
-    Object.fromEntries(
-      ctx.servers
-        .list()
-        .flatMap((id) =>
-          state.snapshots[id] ? [[id, state.snapshots[id]]] : [],
-        ),
-    ),
+    Object.fromEntries(ctx.servers.list().flatMap((id) => (state.snapshots[id] ? [[id, state.snapshots[id]]] : []))),
   );
   return {
     snapshots,
@@ -195,11 +165,8 @@ export function createNavigatorData(
       changes.get(server)?.set(session.id, session);
       const snapshot = state.snapshots[server];
       if (!snapshot) return;
-      const sessions = snapshot.sessions.filter(
-        (item) => item.id !== session.id,
-      );
-      if (!session.parentID && session.time.archived === undefined)
-        sessions.push(session);
+      const sessions = snapshot.sessions.filter((item) => item.id !== session.id);
+      if (!session.parentID && session.time.archived === undefined) sessions.push(session);
       const next = { ...snapshot, sessions };
       cache.set(server, next);
       setState("snapshots", server, next);
